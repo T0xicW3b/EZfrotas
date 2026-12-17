@@ -8,21 +8,15 @@
 
     <?php 
 
-    //pra debugar
-    ini_set('display_errors', 1);
-    ini_set('display_startup_errors', 1);
-    error_reporting(E_ALL);
-
-    //inicio do codigo mesmo
     include 'conexao.php'; 
     
     $mensagem = '';
     $tipo_mensagem = ''; //preencher com 'erro' ou 'sucesso'
 
     $nome = trim($_POST['nome'] ?? '');
-    $cnpj = trim($_POST['cnpj'] ?? '');
+    $cnpj = preg_replace('/\D/', '', $_POST['cnpj'] ?? '');
     $email = trim($_POST['email'] ?? '');
-    $telefone = trim($_POST['telefone'] ?? '');
+    $telefone = preg_replace('/\D/', '', $_POST['telefone'] ?? '');
     $senha = trim($_POST['senha'] ?? '');
     $confirmar_senha = trim($_POST['confirmar_senha'] ?? '');
 
@@ -41,15 +35,20 @@
 
         if($stmt){
             $stmt->bind_param('sssss', $nome, $cnpj, $telefone, $email, $senha_hash);
-            if($stmt->execute()){
+            try {
+                $stmt->execute();
                 $mensagem = 'Conta criada com sucesso! Você ja pode fazer o login.';
                 $tipo_mensagem = 'sucesso';
-            }elseif($conexao->errno == 1062){
-                $mensagem = 'Ja existe uma conta cadastrada com esse email ou cnpj.';
+            } catch (mysqli_sql_exception $erro) {
+                error_log('EZfrota: falha ao cadastrar conta: ' . $erro->getMessage());
                 $tipo_mensagem = 'erro';
-            }else{
-                $mensagem = 'Erro ao cadastrar'; //nao vou deixar a mensagem de erro aqui
-                $tipo_mensagem = 'erro';
+                if ($erro->getCode() === 1062 && strpos($erro->getMessage(), 'telefone') !== false) {
+                    $mensagem = 'Este telefone já está cadastrado.';
+                } elseif ($erro->getCode() === 1062) {
+                    $mensagem = 'Já existe uma conta com este e-mail ou CNPJ.';
+                } else {
+                    $mensagem = 'Não foi possível cadastrar. Tente novamente.';
+                }
             }
             $stmt->close();
         }
@@ -67,8 +66,8 @@
 
         <!-- mensagem de erro -->
         <?php if($mensagem != ''): ?>
-            <div class="alerta <?= htmlspecialchars($mensagem) ?>">
-                <?= htmlspecialchars($mensagem) ?>
+            <div class="alerta <?= htmlspecialchars($tipo_mensagem, ENT_QUOTES, 'UTF-8') ?>">
+                <?= htmlspecialchars($mensagem, ENT_QUOTES, 'UTF-8') ?>
             </div>
         <?php endif; ?>
 
@@ -85,7 +84,7 @@
             <input type="email" id="email" name="email" placeholder="nome@empresa.com" required>
 
             <label for="telefone">Telefone</label>
-            <input type="tel" id="telefone" name="telefone" placeholder="(00) 00000-0000">
+            <input type="tel" id="telefone" name="telefone" placeholder="(00) 00000-0000" required>
 
             <label for="senha">Senha</label>
             <input type="password" id="senha" name="senha" placeholder="Digite uma senha" minlength="6" required>
