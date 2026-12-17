@@ -8,9 +8,12 @@
 
     <?php 
 
+    //pra debugar
     ini_set('display_errors', 1);
     ini_set('display_startup_errors', 1);
     error_reporting(E_ALL);
+
+    //inicio do codigo mesmo
     include 'conexao.php'; 
     
     $mensagem = '';
@@ -45,7 +48,7 @@
                 $mensagem = 'Ja existe uma conta cadastrada com esse email ou cnpj.';
                 $tipo_mensagem = 'erro';
             }else{
-                $mensagem = 'Erro ao cadastrar: ' . $stmt->error;
+                $mensagem = 'Erro ao cadastrar'; //nao vou deixar a mensagem de erro aqui
                 $tipo_mensagem = 'erro';
             }
             $stmt->close();
@@ -62,6 +65,7 @@
     <main class="login-card cadastro-card">
         <h1>EZfrota</h1>
 
+        <!-- mensagem de erro -->
         <?php if($mensagem != ''): ?>
             <div class="alerta <?= htmlspecialchars($mensagem) ?>">
                 <?= htmlspecialchars($mensagem) ?>
